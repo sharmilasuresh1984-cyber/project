@@ -1,293 +1,329 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SmartSummarize AI</title>
+# =====================================================
+# SMARTSUMMARIZE AI
+# COMPLETE AI TEXT SUMMARIZER WEB APPLICATION
+# GOOGLE COLAB PROJECT
+# =====================================================
 
-<style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: Arial, sans-serif;
+import torch
+import gradio as gr
+import time
+
+from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+
+
+# =====================================================
+# 1. DEVICE CONFIGURATION
+# =====================================================
+
+print("=" * 50)
+print("       SMARTSUMMARIZE AI")
+print("=" * 50)
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
+
+print("Device:", device)
+
+if device == "cuda":
+    print("GPU:", torch.cuda.get_device_name(0))
+else:
+    print("Running with CPU")
+
+
+# =====================================================
+# 2. LOAD PRETRAINED AI MODEL
+# =====================================================
+
+model_name = "sshleifer/distilbart-cnn-12-6"
+
+print("\nLoading AI Tokenizer...")
+
+tokenizer = AutoTokenizer.from_pretrained(
+    model_name
+)
+
+print("Tokenizer Loaded Successfully!")
+
+print("\nLoading DistilBART Model...")
+
+model = AutoModelForSeq2SeqLM.from_pretrained(
+    model_name
+)
+
+model.to(device)
+model.eval()
+
+print("AI Model Loaded Successfully!")
+
+
+# =====================================================
+# 3. TEXT SUMMARIZATION FUNCTION
+# =====================================================
+
+def summarize_text(text):
+
+    if not text or not text.strip():
+        return "Please enter some text to summarize."
+
+    try:
+
+        start_time = time.time()
+
+        inputs = tokenizer(
+            text,
+            max_length=1024,
+            truncation=True,
+            return_tensors="pt"
+        )
+
+        inputs = {
+            key: value.to(device)
+            for key, value in inputs.items()
+        }
+
+        with torch.no_grad():
+
+            summary_ids = model.generate(
+                **inputs,
+                max_length=150,
+                min_length=30,
+                num_beams=4,
+                length_penalty=2.0,
+                early_stopping=True
+            )
+
+        summary = tokenizer.decode(
+            summary_ids[0],
+            skip_special_tokens=True
+        )
+
+        elapsed = round(time.time() - start_time, 2)
+
+        word_count = len(summary.split())
+
+        return (
+            f"{summary}\n\n"
+            f"-------------------------\n"
+            f"Summary Words: {word_count}\n"
+            f"Processing Time: {elapsed} seconds"
+        )
+
+    except Exception as e:
+
+        return f"Summarization Error: {str(e)}"
+
+
+# =====================================================
+# 4. CLEAR FUNCTION
+# =====================================================
+
+def clear_text():
+
+    return "", ""
+
+
+# =====================================================
+# 5. SAMPLE TEXT FUNCTION
+# =====================================================
+
+def load_sample():
+
+    sample = """
+    Artificial Intelligence is one of the fastest-growing
+    technologies in the modern world. It allows computers
+    and machines to perform tasks that normally require
+    human intelligence. Artificial Intelligence is widely
+    used in healthcare, education, banking, transportation
+    and business industries. In healthcare, AI helps doctors
+    analyze medical information. In education, AI provides
+    personalized learning experiences for students.
+    AI technology improves productivity, saves time and
+    supports better decision-making. As technology develops,
+    Artificial Intelligence continues to transform the way
+    people live and work.
+    """
+
+    return sample.strip()
+
+
+# =====================================================
+# 6. COPY FUNCTION
+# =====================================================
+
+def copy_summary(summary):
+
+    return summary
+
+
+# =====================================================
+# 7. CUSTOM CSS DESIGN
+# =====================================================
+
+custom_css = """
+
+.gradio-container {
+    max-width: 1150px !important;
+    margin: auto !important;
 }
 
-body {
-    background: #f5f6ff;
-    padding: 30px;
-    color: #222;
-}
-
-.container {
-    max-width: 1250px;
-    margin: auto;
-}
-
-.hero {
+#main-title {
     text-align: center;
-    padding: 40px 20px;
-    border-radius: 22px;
-    background: linear-gradient(135deg,#4f46e5,#7c3aed,#2563eb);
-    color: white;
-    margin-bottom: 30px;
-}
-
-.hero h1 {
-    font-size: 38px;
-    margin-bottom: 12px;
-}
-
-.hero p {
-    margin-top: 10px;
-}
-
-.main {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 25px;
-}
-
-.card {
-    background: white;
-    padding: 25px;
-    border-radius: 20px;
-    border: 1px solid #d9d9ff;
-    box-shadow: 0 5px 25px #4f46e51a;
-}
-
-h2 {
-    margin-bottom: 20px;
-    color: #3730a3;
-}
-
-label {
-    display: block;
-    margin: 15px 0 8px;
-    font-weight: bold;
-}
-
-textarea, select {
-    width: 100%;
-    padding: 13px;
-    border: 1px solid #c7c7e8;
-    border-radius: 10px;
-    font-size: 15px;
 }
 
 textarea {
-    resize: vertical;
+    font-size: 15px !important;
 }
 
-button {
-    padding: 13px 20px;
-    border: none;
-    border-radius: 10px;
-    margin-top: 18px;
-    cursor: pointer;
-    font-size: 15px;
-}
+"""
 
-.generate {
-    background: #4f46e5;
-    color: white;
-    width: 100%;
-    font-weight: bold;
-}
 
-.clear {
-    background: #e5e7eb;
-    width: 100%;
-}
+# =====================================================
+# 8. CREATE GRADIO WEB APPLICATION
+# =====================================================
 
-.download {
-    background: #16a34a;
-    color: white;
-}
+with gr.Blocks(
+    theme=gr.themes.Soft(
+        primary_hue="blue",
+        secondary_hue="indigo"
+    ),
+    css=custom_css,
+    title="SmartSummarize AI"
+) as demo:
 
-#statistics {
-    background: #f5f3ff;
-    padding: 15px;
-    border-radius: 10px;
-    margin-top: 10px;
-    white-space: pre-line;
-}
+    gr.Markdown(
+        """
+        # 🧠 SmartSummarize AI
 
-footer {
-    text-align: center;
-    margin-top: 30px;
-    color: #666;
-}
+        ### Intelligent Text Summarization System
 
-@media(max-width: 800px) {
-    .main {
-        grid-template-columns: 1fr;
-    }
+        Transform lengthy paragraphs into short,
+        meaningful summaries using Artificial Intelligence.
 
-    body {
-        padding: 15px;
-    }
+        ---
+        """
+    )
 
-    .hero h1 {
-        font-size: 28px;
-    }
-}
-</style>
-</head>
+    with gr.Row():
 
-<body>
+        # INPUT SECTION
 
-<div class="container">
+        with gr.Column():
 
-    <header class="hero">
-        <h1>✨ SmartSummarize AI</h1>
-        <p>Transform Long Text Into Smart AI-Powered Summaries</p>
-        <p>Read Less • Understand More • Save Time</p>
-    </header>
+            gr.Markdown("### 📝 Input Text")
 
-    <div class="main">
+            input_text = gr.Textbox(
+                label="Enter Your Paragraph",
+                placeholder="Paste your long paragraph here...",
+                lines=17
+            )
 
-        <section class="card">
-            <h2>📝 Enter Your Content</h2>
+            with gr.Row():
 
-            <label>Original Text</label>
-            <textarea id="inputText" rows="13"
-            placeholder="Paste your article, notes or paragraph here..."></textarea>
+                summarize_btn = gr.Button(
+                    "✨ Generate Summary",
+                    variant="primary"
+                )
 
-            <h3 style="margin-top:20px;">⚙️ Summarization Settings</h3>
+                sample_btn = gr.Button(
+                    "📄 Load Sample"
+                )
 
-            <label>Summary Length</label>
-            <select id="length">
-                <option>Short</option>
-                <option selected>Medium</option>
-                <option>Detailed</option>
-            </select>
+                clear_btn = gr.Button(
+                    "🗑️ Clear"
+                )
 
-            <label>Summary Format</label>
-            <select id="style">
-                <option>Paragraph</option>
-                <option>Bullet Points</option>
-                <option>Key Points</option>
-            </select>
+        # OUTPUT SECTION
 
-            <button class="generate" onclick="generateSummary()">
-                ✨ Generate AI Summary
-            </button>
+        with gr.Column():
 
-            <button class="clear" onclick="clearAll()">
-                🗑️ Clear All
-            </button>
-        </section>
+            gr.Markdown("### 📌 AI Generated Summary")
 
-        <section class="card">
-            <h2>🤖 AI Generated Summary</h2>
+            output_text = gr.Textbox(
+                label="Summary Output",
+                placeholder="Your AI summary will appear here...",
+                lines=17,
+                interactive=False
+            )
 
-            <label>Your Summary</label>
-            <textarea id="outputSummary" rows="13" readonly
-            placeholder="Your AI summary will appear here..."></textarea>
+            copy_btn = gr.Button(
+                "📋 Copy Summary"
+            )
 
-            <h3 style="margin-top:20px;">📊 Summary Analytics</h3>
+            copy_status = gr.Textbox(
+                label="Copy Status",
+                interactive=False,
+                visible=False
+            )
 
-            <div id="statistics">
-                Original Words: 0
-                Summary Words: 0
-                Text Reduction: 0%
-            </div>
 
-            <button class="download" onclick="downloadSummary()">
-                📥 Download Summary
-            </button>
-        </section>
+    # =================================================
+    # 9. BUTTON EVENTS
+    # =================================================
 
-    </div>
+    summarize_btn.click(
+        fn=summarize_text,
+        inputs=input_text,
+        outputs=output_text
+    )
 
-    <footer>
-        <hr style="margin-bottom:15px;">
-        ✨ <b>SmartSummarize AI</b><br><br>
-        Powered by NLP & Transformers
-    </footer>
+    sample_btn.click(
+        fn=load_sample,
+        inputs=None,
+        outputs=input_text
+    )
 
-</div>
+    clear_btn.click(
+        fn=clear_text,
+        inputs=None,
+        outputs=[
+            input_text,
+            output_text
+        ]
+    )
 
-<script>
-async function generateSummary() {
+    copy_btn.click(
+        fn=copy_summary,
+        inputs=output_text,
+        outputs=gr.Textbox(visible=False),
+        js=None
+    )
 
-    const text = document.getElementById("inputText").value;
-    const length = document.getElementById("length").value;
-    const style = document.getElementById("style").value;
 
-    if (!text.trim()) {
-        alert("Please enter some text.");
-        return;
-    }
+    # =================================================
+    # 10. FOOTER
+    # =================================================
 
-    if (text.trim().split(/\s+/).length < 30) {
-        alert("Please enter at least 30 words.");
-        return;
-    }
+    gr.Markdown(
+        """
+        ---
 
-    const button = document.querySelector(".generate");
-    button.innerText = "Generating...";
-    button.disabled = true;
+        ### About SmartSummarize AI
 
-    try {
-        const response = await fetch("/summarize", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({text, length, style})
-        });
+        This application uses a pretrained DistilBART
+        sequence-to-sequence model for automatic text summarization.
 
-        const data = await response.json();
+        **Technologies Used**
 
-        if (!response.ok) {
-            throw new Error(data.error || "Summarization failed");
-        }
+        Python | PyTorch | Hugging Face Transformers | Gradio
 
-        document.getElementById("outputSummary").value = data.summary;
+        **Project Version:** 1.0
 
-        document.getElementById("statistics").innerText =
-            `Original Words: ${data.original_words}
-Summary Words: ${data.summary_words}
-Text Reduction: ${data.reduction}%`;
+        **AI Model:** DistilBART CNN 12-6
 
-    } catch (error) {
-        alert(error.message);
-    } finally {
-        button.innerText = "✨ Generate AI Summary";
-        button.disabled = false;
-    }
-}
+        ---
+        """
+    )
 
-function clearAll() {
-    document.getElementById("inputText").value = "";
-    document.getElementById("outputSummary").value = "";
-    document.getElementById("length").value = "Medium";
-    document.getElementById("style").value = "Paragraph";
 
-    document.getElementById("statistics").innerText =
-        "Original Words: 0\nSummary Words: 0\nText Reduction: 0%";
-}
+# =====================================================
+# 11. LAUNCH APPLICATION
+# =====================================================
 
-function downloadSummary() {
-    const summary = document.getElementById("outputSummary").value;
+print("\nLaunching SmartSummarize AI Website...")
 
-    if (!summary.trim()) {
-        alert("Generate a summary first.");
-        return;
-    }
+demo.queue()
 
-    const blob = new Blob([summary], {type: "text/plain"});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-
-    a.href = url;
-    a.download = "SmartSummary.txt";
-    a.click();
-
-    URL.revokeObjectURL(url);
-}
-</script>
-
-</body>
-</html>
+demo.launch(
+    share=True,
+    show_error=True
+)
