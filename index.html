@@ -1,329 +1,454 @@
 
-# =====================================================
-# SMARTSUMMARIZE AI
-# COMPLETE AI TEXT SUMMARIZER WEB APPLICATION
-# GOOGLE COLAB PROJECT
-# =====================================================
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartSummarize AI</title>
 
-import torch
-import gradio as gr
-import time
-
-from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
-
-
-# =====================================================
-# 1. DEVICE CONFIGURATION
-# =====================================================
-
-print("=" * 50)
-print("       SMARTSUMMARIZE AI")
-print("=" * 50)
-
-device = "cuda" if torch.cuda.is_available() else "cpu"
-
-print("Device:", device)
-
-if device == "cuda":
-    print("GPU:", torch.cuda.get_device_name(0))
-else:
-    print("Running with CPU")
-
-
-# =====================================================
-# 2. LOAD PRETRAINED AI MODEL
-# =====================================================
-
-model_name = "sshleifer/distilbart-cnn-12-6"
-
-print("\nLoading AI Tokenizer...")
-
-tokenizer = AutoTokenizer.from_pretrained(
-    model_name
-)
-
-print("Tokenizer Loaded Successfully!")
-
-print("\nLoading DistilBART Model...")
-
-model = AutoModelForSeq2SeqLM.from_pretrained(
-    model_name
-)
-
-model.to(device)
-model.eval()
-
-print("AI Model Loaded Successfully!")
-
-
-# =====================================================
-# 3. TEXT SUMMARIZATION FUNCTION
-# =====================================================
-
-def summarize_text(text):
-
-    if not text or not text.strip():
-        return "Please enter some text to summarize."
-
-    try:
-
-        start_time = time.time()
-
-        inputs = tokenizer(
-            text,
-            max_length=1024,
-            truncation=True,
-            return_tensors="pt"
-        )
-
-        inputs = {
-            key: value.to(device)
-            for key, value in inputs.items()
-        }
-
-        with torch.no_grad():
-
-            summary_ids = model.generate(
-                **inputs,
-                max_length=150,
-                min_length=30,
-                num_beams=4,
-                length_penalty=2.0,
-                early_stopping=True
-            )
-
-        summary = tokenizer.decode(
-            summary_ids[0],
-            skip_special_tokens=True
-        )
-
-        elapsed = round(time.time() - start_time, 2)
-
-        word_count = len(summary.split())
-
-        return (
-            f"{summary}\n\n"
-            f"-------------------------\n"
-            f"Summary Words: {word_count}\n"
-            f"Processing Time: {elapsed} seconds"
-        )
-
-    except Exception as e:
-
-        return f"Summarization Error: {str(e)}"
-
-
-# =====================================================
-# 4. CLEAR FUNCTION
-# =====================================================
-
-def clear_text():
-
-    return "", ""
-
-
-# =====================================================
-# 5. SAMPLE TEXT FUNCTION
-# =====================================================
-
-def load_sample():
-
-    sample = """
-    Artificial Intelligence is one of the fastest-growing
-    technologies in the modern world. It allows computers
-    and machines to perform tasks that normally require
-    human intelligence. Artificial Intelligence is widely
-    used in healthcare, education, banking, transportation
-    and business industries. In healthcare, AI helps doctors
-    analyze medical information. In education, AI provides
-    personalized learning experiences for students.
-    AI technology improves productivity, saves time and
-    supports better decision-making. As technology develops,
-    Artificial Intelligence continues to transform the way
-    people live and work.
-    """
-
-    return sample.strip()
-
-
-# =====================================================
-# 6. COPY FUNCTION
-# =====================================================
-
-def copy_summary(summary):
-
-    return summary
-
-
-# =====================================================
-# 7. CUSTOM CSS DESIGN
-# =====================================================
-
-custom_css = """
-
-.gradio-container {
-    max-width: 1150px !important;
-    margin: auto !important;
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Arial, sans-serif;
 }
 
-#main-title {
+body {
+    background: #f1f5f9;
+    color: #1e293b;
+    min-height: 100vh;
+}
+
+header {
+    background: linear-gradient(135deg, #1e40af, #6366f1);
+    color: white;
+    padding: 35px 20px;
     text-align: center;
 }
 
-textarea {
-    font-size: 15px !important;
+header h1 {
+    font-size: 34px;
+    margin-bottom: 10px;
 }
 
-"""
+header p {
+    font-size: 15px;
+    opacity: 0.9;
+}
+
+.container {
+    max-width: 1150px;
+    margin: 35px auto;
+    padding: 20px;
+}
+
+.intro {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.intro h2 {
+    color: #1e40af;
+    margin-bottom: 10px;
+}
+
+.workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+}
+
+.panel {
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.06);
+}
+
+.panel h3 {
+    margin-bottom: 15px;
+    color: #1e40af;
+}
+
+textarea {
+    width: 100%;
+    height: 300px;
+    padding: 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    resize: vertical;
+    font-size: 15px;
+    outline: none;
+    line-height: 1.6;
+}
+
+textarea:focus {
+    border-color: #4f46e5;
+}
+
+textarea:disabled {
+    background: #f8fafc;
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+button {
+    padding: 12px 17px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+button:hover {
+    transform: translateY(-2px);
+    opacity: 0.9;
+}
+
+.primary {
+    background: #4f46e5;
+    color: white;
+}
+
+.secondary {
+    background: #e0e7ff;
+    color: #3730a3;
+}
+
+.clear {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.copy {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status {
+    margin-top: 15px;
+    font-size: 14px;
+    color: #475569;
+    min-height: 22px;
+}
+
+.stats {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 15px;
+    font-size: 13px;
+    color: #64748b;
+}
+
+.features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-top: 35px;
+}
+
+.feature {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.feature h3 {
+    color: #4338ca;
+    margin-bottom: 8px;
+}
+
+footer {
+    margin-top: 45px;
+    background: #172554;
+    color: white;
+    text-align: center;
+    padding: 25px;
+}
+
+@media(max-width: 750px) {
+    .workspace {
+        grid-template-columns: 1fr;
+    }
+
+    .features {
+        grid-template-columns: 1fr;
+    }
+
+    header h1 {
+        font-size: 27px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🧠 SmartSummarize AI</h1>
+    <p>Intelligent Text Summarization System</p>
+    <p>Transform lengthy paragraphs into meaningful summaries</p>
+</header>
+
+<div class="container">
+
+    <div class="intro">
+        <h2>AI Text Summarizer</h2>
+        <p>Save time by converting long text into short summaries.</p>
+    </div>
+
+    <div class="workspace">
+
+        <div class="panel">
+
+            <h3>📝 Input Text</h3>
+
+            <textarea
+                id="inputText"
+                placeholder="Paste your long paragraph here..."
+            ></textarea>
+
+            <div class="buttons">
+
+                <button class="primary" onclick="summarizeText()">
+                    ✨ Generate Summary
+                </button>
+
+                <button class="secondary" onclick="loadSample()">
+                    📄 Load Sample
+                </button>
+
+                <button class="clear" onclick="clearText()">
+                    🗑️ Clear
+                </button>
+
+            </div>
+
+            <div class="stats">
+                <span id="inputWords">Words: 0</span>
+                <span>Input Text</span>
+            </div>
+
+        </div>
+
+        <div class="panel">
+
+            <h3>📌 AI Generated Summary</h3>
+
+            <textarea
+                id="outputText"
+                placeholder="Your summary will appear here..."
+                readonly
+            ></textarea>
+
+            <div class="buttons">
+
+                <button class="copy" onclick="copySummary()">
+                    📋 Copy Summary
+                </button>
+
+            </div>
+
+            <div class="stats">
+                <span id="outputWords">Words: 0</span>
+                <span id="processingTime">Ready</span>
+            </div>
+
+            <div class="status" id="status">
+                Ready to summarize.
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="features">
+
+        <div class="feature">
+            <h3>🤖 AI Powered</h3>
+            <p>Automatic text summarization using an AI model.</p>
+        </div>
+
+        <div class="feature">
+            <h3>⚡ Fast Processing</h3>
+            <p>Convert lengthy text into concise summaries.</p>
+        </div>
+
+        <div class="feature">
+            <h3>📋 Easy to Use</h3>
+            <p>Simple interface with copy and clear options.</p>
+        </div>
+
+    </div>
+
+</div>
+
+<footer>
+    <h3>SmartSummarize AI</h3>
+    <p>Powered by HTML, CSS, JavaScript and Hugging Face</p>
+    <p>AI Text Summarization Project</p>
+</footer>
+
+<script>
+
+// Sample text
+function loadSample() {
+
+    document.getElementById("inputText").value =
+    `Artificial Intelligence is one of the fastest-growing technologies in the modern world. It allows computers and machines to perform tasks that normally require human intelligence. Artificial Intelligence is widely used in healthcare, education, banking, transportation and business industries. In healthcare, AI helps doctors analyze medical information. In education, AI provides personalized learning experiences for students. AI technology improves productivity, saves time and supports better decision-making.`;
+
+    updateInputCount();
+}
+
+// Word count
+function countWords(text) {
+    return text.trim() ? text.trim().split(/\s+/).length : 0;
+}
+
+function updateInputCount() {
+    const text = document.getElementById("inputText").value;
+    document.getElementById("inputWords").innerText =
+        "Words: " + countWords(text);
+}
+
+document.getElementById("inputText")
+.addEventListener("input", updateInputCount);
 
 
-# =====================================================
-# 8. CREATE GRADIO WEB APPLICATION
-# =====================================================
+// AI summarization
+async function summarizeText() {
 
-with gr.Blocks(
-    theme=gr.themes.Soft(
-        primary_hue="blue",
-        secondary_hue="indigo"
-    ),
-    css=custom_css,
-    title="SmartSummarize AI"
-) as demo:
+    const input = document.getElementById("inputText").value.trim();
 
-    gr.Markdown(
-        """
-        # 🧠 SmartSummarize AI
+    const output = document.getElementById("outputText");
+    const status = document.getElementById("status");
+    const timeDisplay = document.getElementById("processingTime");
 
-        ### Intelligent Text Summarization System
+    if (!input) {
+        status.innerText = "Please enter some text first.";
+        return;
+    }
 
-        Transform lengthy paragraphs into short,
-        meaningful summaries using Artificial Intelligence.
+    const button = document.querySelector(".primary");
 
-        ---
-        """
-    )
+    button.disabled = true;
+    button.innerText = "Generating...";
+    status.innerText = "AI is generating your summary...";
+    output.value = "";
 
-    with gr.Row():
+    const start = performance.now();
 
-        # INPUT SECTION
+    try {
 
-        with gr.Column():
+        // Configure a Hugging Face API token if using
+        // an authenticated endpoint. Never publish a private token
+        // in GitHub Pages source code.
 
-            gr.Markdown("### 📝 Input Text")
+        const response = await fetch(
+            "https://router.huggingface.co/hf-inference/models/facebook/bart-large-cnn",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    inputs: input,
+                    parameters: {
+                        max_length: 150,
+                        min_length: 30
+                    }
+                })
+            }
+        );
 
-            input_text = gr.Textbox(
-                label="Enter Your Paragraph",
-                placeholder="Paste your long paragraph here...",
-                lines=17
-            )
+        const result = await response.json();
 
-            with gr.Row():
+        if (!response.ok) {
+            throw new Error(
+                result.error || "AI service request failed."
+            );
+        }
 
-                summarize_btn = gr.Button(
-                    "✨ Generate Summary",
-                    variant="primary"
-                )
+        if (!Array.isArray(result) || !result[0]?.summary_text) {
+            throw new Error(
+                "AI service returned an unexpected response."
+            );
+        }
 
-                sample_btn = gr.Button(
-                    "📄 Load Sample"
-                )
+        output.value = result[0].summary_text;
 
-                clear_btn = gr.Button(
-                    "🗑️ Clear"
-                )
+        const elapsed = (
+            (performance.now() - start) / 1000
+        ).toFixed(2);
 
-        # OUTPUT SECTION
+        document.getElementById("outputWords").innerText =
+            "Words: " + countWords(output.value);
 
-        with gr.Column():
+        timeDisplay.innerText = elapsed + " seconds";
 
-            gr.Markdown("### 📌 AI Generated Summary")
+        status.innerText = "Summary generated successfully!";
 
-            output_text = gr.Textbox(
-                label="Summary Output",
-                placeholder="Your AI summary will appear here...",
-                lines=17,
-                interactive=False
-            )
+    } catch (error) {
 
-            copy_btn = gr.Button(
-                "📋 Copy Summary"
-            )
+        status.innerText = "AI Error: " + error.message;
 
-            copy_status = gr.Textbox(
-                label="Copy Status",
-                interactive=False,
-                visible=False
-            )
+    } finally {
 
+        button.disabled = false;
+        button.innerText = "✨ Generate Summary";
 
-    # =================================================
-    # 9. BUTTON EVENTS
-    # =================================================
-
-    summarize_btn.click(
-        fn=summarize_text,
-        inputs=input_text,
-        outputs=output_text
-    )
-
-    sample_btn.click(
-        fn=load_sample,
-        inputs=None,
-        outputs=input_text
-    )
-
-    clear_btn.click(
-        fn=clear_text,
-        inputs=None,
-        outputs=[
-            input_text,
-            output_text
-        ]
-    )
-
-    copy_btn.click(
-        fn=copy_summary,
-        inputs=output_text,
-        outputs=gr.Textbox(visible=False),
-        js=None
-    )
+    }
+}
 
 
-    # =================================================
-    # 10. FOOTER
-    # =================================================
+// Clear
+function clearText() {
 
-    gr.Markdown(
-        """
-        ---
+    document.getElementById("inputText").value = "";
+    document.getElementById("outputText").value = "";
 
-        ### About SmartSummarize AI
+    document.getElementById("inputWords").innerText = "Words: 0";
+    document.getElementById("outputWords").innerText = "Words: 0";
 
-        This application uses a pretrained DistilBART
-        sequence-to-sequence model for automatic text summarization.
+    document.getElementById("processingTime").innerText = "Ready";
+    document.getElementById("status").innerText = "Ready to summarize.";
 
-        **Technologies Used**
-
-        Python | PyTorch | Hugging Face Transformers | Gradio
-
-        **Project Version:** 1.0
-
-        **AI Model:** DistilBART CNN 12-6
-
-        ---
-        """
-    )
+}
 
 
-# =====================================================
-# 11. LAUNCH APPLICATION
-# =====================================================
+// Copy
+async function copySummary() {
 
-print("\nLaunching SmartSummarize AI Website...")
+    const output = document.getElementById("outputText");
 
-demo.queue()
+    if (!output.value.trim()) {
+        document.getElementById("status").innerText =
+            "No summary available to copy.";
+        return;
+    }
 
-demo.launch(
-    share=True,
-    show_error=True
-)
+    try {
+        await navigator.clipboard.writeText(output.value);
+        document.getElementById("status").innerText =
+            "Summary copied successfully!";
+    } catch (error) {
+        document.getElementById("status").innerText =
+            "Copy failed. Please copy the text manually.";
+    }
+
+}
+
+</script>
+
+</body>
+</html>
