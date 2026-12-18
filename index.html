@@ -1,0 +1,293 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartSummarize AI</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f5f6ff;
+    padding: 30px;
+    color: #222;
+}
+
+.container {
+    max-width: 1250px;
+    margin: auto;
+}
+
+.hero {
+    text-align: center;
+    padding: 40px 20px;
+    border-radius: 22px;
+    background: linear-gradient(135deg,#4f46e5,#7c3aed,#2563eb);
+    color: white;
+    margin-bottom: 30px;
+}
+
+.hero h1 {
+    font-size: 38px;
+    margin-bottom: 12px;
+}
+
+.hero p {
+    margin-top: 10px;
+}
+
+.main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 20px;
+    border: 1px solid #d9d9ff;
+    box-shadow: 0 5px 25px #4f46e51a;
+}
+
+h2 {
+    margin-bottom: 20px;
+    color: #3730a3;
+}
+
+label {
+    display: block;
+    margin: 15px 0 8px;
+    font-weight: bold;
+}
+
+textarea, select {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #c7c7e8;
+    border-radius: 10px;
+    font-size: 15px;
+}
+
+textarea {
+    resize: vertical;
+}
+
+button {
+    padding: 13px 20px;
+    border: none;
+    border-radius: 10px;
+    margin-top: 18px;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+.generate {
+    background: #4f46e5;
+    color: white;
+    width: 100%;
+    font-weight: bold;
+}
+
+.clear {
+    background: #e5e7eb;
+    width: 100%;
+}
+
+.download {
+    background: #16a34a;
+    color: white;
+}
+
+#statistics {
+    background: #f5f3ff;
+    padding: 15px;
+    border-radius: 10px;
+    margin-top: 10px;
+    white-space: pre-line;
+}
+
+footer {
+    text-align: center;
+    margin-top: 30px;
+    color: #666;
+}
+
+@media(max-width: 800px) {
+    .main {
+        grid-template-columns: 1fr;
+    }
+
+    body {
+        padding: 15px;
+    }
+
+    .hero h1 {
+        font-size: 28px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <header class="hero">
+        <h1>✨ SmartSummarize AI</h1>
+        <p>Transform Long Text Into Smart AI-Powered Summaries</p>
+        <p>Read Less • Understand More • Save Time</p>
+    </header>
+
+    <div class="main">
+
+        <section class="card">
+            <h2>📝 Enter Your Content</h2>
+
+            <label>Original Text</label>
+            <textarea id="inputText" rows="13"
+            placeholder="Paste your article, notes or paragraph here..."></textarea>
+
+            <h3 style="margin-top:20px;">⚙️ Summarization Settings</h3>
+
+            <label>Summary Length</label>
+            <select id="length">
+                <option>Short</option>
+                <option selected>Medium</option>
+                <option>Detailed</option>
+            </select>
+
+            <label>Summary Format</label>
+            <select id="style">
+                <option>Paragraph</option>
+                <option>Bullet Points</option>
+                <option>Key Points</option>
+            </select>
+
+            <button class="generate" onclick="generateSummary()">
+                ✨ Generate AI Summary
+            </button>
+
+            <button class="clear" onclick="clearAll()">
+                🗑️ Clear All
+            </button>
+        </section>
+
+        <section class="card">
+            <h2>🤖 AI Generated Summary</h2>
+
+            <label>Your Summary</label>
+            <textarea id="outputSummary" rows="13" readonly
+            placeholder="Your AI summary will appear here..."></textarea>
+
+            <h3 style="margin-top:20px;">📊 Summary Analytics</h3>
+
+            <div id="statistics">
+                Original Words: 0
+                Summary Words: 0
+                Text Reduction: 0%
+            </div>
+
+            <button class="download" onclick="downloadSummary()">
+                📥 Download Summary
+            </button>
+        </section>
+
+    </div>
+
+    <footer>
+        <hr style="margin-bottom:15px;">
+        ✨ <b>SmartSummarize AI</b><br><br>
+        Powered by NLP & Transformers
+    </footer>
+
+</div>
+
+<script>
+async function generateSummary() {
+
+    const text = document.getElementById("inputText").value;
+    const length = document.getElementById("length").value;
+    const style = document.getElementById("style").value;
+
+    if (!text.trim()) {
+        alert("Please enter some text.");
+        return;
+    }
+
+    if (text.trim().split(/\s+/).length < 30) {
+        alert("Please enter at least 30 words.");
+        return;
+    }
+
+    const button = document.querySelector(".generate");
+    button.innerText = "Generating...";
+    button.disabled = true;
+
+    try {
+        const response = await fetch("/summarize", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({text, length, style})
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Summarization failed");
+        }
+
+        document.getElementById("outputSummary").value = data.summary;
+
+        document.getElementById("statistics").innerText =
+            `Original Words: ${data.original_words}
+Summary Words: ${data.summary_words}
+Text Reduction: ${data.reduction}%`;
+
+    } catch (error) {
+        alert(error.message);
+    } finally {
+        button.innerText = "✨ Generate AI Summary";
+        button.disabled = false;
+    }
+}
+
+function clearAll() {
+    document.getElementById("inputText").value = "";
+    document.getElementById("outputSummary").value = "";
+    document.getElementById("length").value = "Medium";
+    document.getElementById("style").value = "Paragraph";
+
+    document.getElementById("statistics").innerText =
+        "Original Words: 0\nSummary Words: 0\nText Reduction: 0%";
+}
+
+function downloadSummary() {
+    const summary = document.getElementById("outputSummary").value;
+
+    if (!summary.trim()) {
+        alert("Generate a summary first.");
+        return;
+    }
+
+    const blob = new Blob([summary], {type: "text/plain"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = "SmartSummary.txt";
+    a.click();
+
+    URL.revokeObjectURL(url);
+}
+</script>
+
+</body>
+</html>
